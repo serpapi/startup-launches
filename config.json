@@ -1,0 +1,20 @@
+{
+  "focus": "AI agents, search and developer tools",
+  "newsQuery": "AI startup raises",
+  "keywords": [
+    "ai",
+    "agent",
+    "llm",
+    "search",
+    "api",
+    "data",
+    "devtool",
+    "automation",
+    "scrap",
+    "seo"
+  ],
+  "days": 2,
+  "minPoints": 2,
+  "maxLaunches": 80,
+  "maxRounds": 20
+}

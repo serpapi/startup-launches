@@ -1,0 +1,18 @@
+{
+  "name": "startup-launches",
+  "description": "The startups that raised money or launched today, picked for your topic, on one page.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "setup": "node src/setup.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
