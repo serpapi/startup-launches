@@ -62,6 +62,9 @@ export interface Digest {
   updatedAt: string;
   focus: string;
   days: number;
+  /** Whether a SerpApi key was set. Older saved files don't have it. */
+  withKey?: boolean;
   notes: string[];
+  failed: string[];
   startups: Startup[];
 }

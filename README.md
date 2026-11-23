@@ -8,36 +8,68 @@ One page with the startups that raised money in the last few days and the ones t
 
 The page runs on your machine. Your key and results stay in your local files.
 
-## Set it up
+## What you need
 
-You need Node 22.18 or newer and git.
+- **git**, to clone the repo.
+- **Node 22.18 or newer.** Check with `node -v`. If it's missing or older, install it with [Homebrew](https://brew.sh) on a Mac (`brew install node`) or from [nodejs.org](https://nodejs.org). npm comes with it.
+- **A SerpApi key** for the funding news. [Get a free one](https://serpapi.com/users/sign_up?utm_source=github&utm_campaign=startup-launches) (250 searches a month). Without a key you still see the launches.
 
-### With Claude Code
+## Set it up with your agent (easiest)
 
-Open Claude Code (or any coding agent that can run commands) in the folder where you keep projects and paste:
+The setup asks you three things: your SerpApi key, the kind of startups you want to see, and how far back to look for funding news. Your agent asks you those questions and does the rest.
 
-```
-Clone https://github.com/serpapi/startup-launches and open the folder. Run `npm run setup`.
-It asks three questions: my SerpApi key, the kind of startups I want to see, and how far back to look.
-Ask me each one, show me the options it lists, and pass my answers in. Then run `npm start`.
-```
+1. Clone the repo:
 
-### By hand
+   ```bash
+   git clone https://github.com/serpapi/startup-launches
+   ```
 
-```bash
-git clone https://github.com/serpapi/startup-launches
-cd startup-launches
-npm run setup
-npm start
-```
+2. Open Claude Code (or any coding agent that can run commands) in the `startup-launches` folder.
+3. Paste:
 
-`npm run setup` asks for your SerpApi key (with a link to get a free one), the kind of startups you want to see (pick one or type your own), and how far back to look for funding news.
+   ```
+   Set up this project for me.
+   1. Check `node -v`. If Node is missing or older than 22.18, install it.
+   2. Run `npm run setup`. It asks three questions: my SerpApi key, the kind of startups I want to see, and how far back to look for funding news. Ask me each one, show me the options it lists, and pass my answers in.
+   3. Run `npm link` so I can start it from any folder with `startup-launches`.
+   4. Run `startup-launches` to open the page.
+   ```
+
+## Set it up by hand
+
+1. Install Node 22.18 or newer if you don't have it (see [What you need](#what-you-need)).
+2. Clone the repo and open the folder:
+
+   ```bash
+   git clone https://github.com/serpapi/startup-launches
+   cd startup-launches
+   ```
+
+3. Answer the setup questions in your terminal: your SerpApi key (or Enter to skip), the kind of startups you want (pick a number or type your own), and how far back to look for funding news.
+
+   ```bash
+   npm run setup
+   ```
+
+   It saves your key in `.env` and your answers in `config.json`.
+
+4. Add the `startup-launches` command, so you can start it from any folder:
+
+   ```bash
+   npm link
+   ```
+
+5. Open the page:
+
+   ```bash
+   startup-launches
+   ```
 
 ## Every day
 
-Run `npm start`. The page opens in your browser at `http://localhost:4321` and shows your last results without spending anything. Press **Refresh** for today's startups. Stop it with `Ctrl+C`.
+Run `startup-launches` from any folder. The page opens in your browser at `http://localhost:4321` (or the next free port, shown in the terminal) and shows your last results without spending anything. Press **Refresh** for today's startups. Stop it with `Ctrl+C`.
 
-To change your topic, run `npm run setup` again.
+To change your topic, run `startup-launches setup`.
 
 ## Settings
 

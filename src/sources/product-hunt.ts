@@ -24,7 +24,7 @@ function toLaunch(entry: string): Launch & { updatedAt: number } {
 }
 
 export async function productHuntLaunches(options: { limit: number }): Promise<Launch[]> {
-  const response = await fetch(FEED, { headers: { "user-agent": "Mozilla/5.0 startup-launches" } });
+  const response = await fetch(FEED, { signal: AbortSignal.timeout(20_000), headers: { "user-agent": "Mozilla/5.0 startup-launches" } });
   if (!response.ok) throw new Error(`Product Hunt: ${response.status}`);
   const cutoff = Date.now() - DAY_MS;
   return [...(await response.text()).matchAll(/<entry>([\s\S]*?)<\/entry>/g)]

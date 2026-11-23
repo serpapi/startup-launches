@@ -3,12 +3,15 @@
   "description": "The startups that raised money or launched today, picked for your topic, on one page.",
   "type": "module",
   "private": true,
+  "bin": {
+    "startup-launches": "bin/startup-launches.mjs"
+  },
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.ts",
-    "setup": "node src/setup.ts",
+    "start": "node bin/startup-launches.mjs",
+    "setup": "node bin/startup-launches.mjs setup",
     "typecheck": "tsc"
   },
   "devDependencies": {

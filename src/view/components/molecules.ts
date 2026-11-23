@@ -1,5 +1,6 @@
 import { html } from "../../lib/html.ts";
-import { AmountBadge, Chip, ExternalLink, Favicon, Image, Tile } from "./atoms.ts";
+import { AmountBadge, Chip, Command, ExternalLink, Favicon, Image, Tile } from "./atoms.ts";
+import type { Content, Html } from "../../lib/html.ts";
 import { lastUpdated, timeAgo } from "../format.ts";
 import type { Startup } from "../../types.ts";
 
@@ -22,11 +23,23 @@ export function CardFooter({ source, meta, publishedAt }: Startup) {
   </div>`;
 }
 
-export const RefreshControl = ({ updatedAt, hasKey }: { updatedAt: string; hasKey: boolean }) => html`
+export const RefreshButton = (status: Content = "") => html`
   <form class="refresh" method="post" action="/refresh" onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Refreshing…'">
-    <span class="updated">Updated ${lastUpdated(updatedAt)}<small>${hasKey ? "Refresh uses 2 SerpApi searches" : "Run npm run setup to add a SerpApi key"}</small></span>
+    ${status}
     <button type="submit">Refresh</button>
   </form>`;
+
+export const RefreshControl = ({ updatedAt, hasKey }: { updatedAt: string; hasKey: boolean }) =>
+  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${hasKey ? "Refresh uses 2 SerpApi searches" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
+
+export interface Step {
+  text: string;
+  command?: string;
+}
+
+export const StepItem = ({ text, command }: Step) => html`<li><span>${command && html`${Command(command)} `}${text}</span></li>`;
+
+export const HomeLink = (label: Html | string = "Back to today's startups") => html`<a class="home-link" href="/">${label}</a>`;
 
 export const JumpLink = ({ id, count, label }: { id: string; count: number; label: string }) =>
   count > 0 && html`<a href="#${id}"><b>${count}</b> ${label}</a>`;

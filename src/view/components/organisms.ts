@@ -1,5 +1,7 @@
 import { html } from "../../lib/html.ts";
-import { CardFooter, CardTitle, JumpLink, Picture, RefreshControl, SectionHeading } from "./molecules.ts";
+import { CardFooter, CardTitle, JumpLink, Picture, RefreshControl, SectionHeading, StepItem } from "./molecules.ts";
+import type { Html } from "../../lib/html.ts";
+import type { Step } from "./molecules.ts";
 import { longDate } from "../format.ts";
 import type { Kind, Startup } from "../../types.ts";
 
@@ -40,10 +42,30 @@ export const Masthead = (props: { updatedAt: string; focus: string; total: numbe
   <header class="masthead">
     <div>
       <h1>${longDate(props.updatedAt)}</h1>
-      <p class="subtitle"><b>${props.total}</b> new startups${props.focus && ` in ${props.focus}`}</p>
+      <p class="subtitle">${props.total > 0 ? html`<b>${props.total}</b> new startups` : "No new startups"}${props.focus && ` in ${props.focus}`}</p>
     </div>
     <div class="masthead-actions">
       ${RefreshControl(props)}
       <nav class="jump-links">${props.sections.map((section) => JumpLink({ ...section, count: section.startups.length }))}</nav>
     </div>
   </header>`;
+
+export interface NoticeProps {
+  tone: "empty" | "error";
+  label: string;
+  title: string;
+  body: string;
+  steps: Step[];
+  details?: string[];
+  actions: Html;
+}
+
+export const Notice = ({ tone, label, title, body, steps, details = [], actions }: NoticeProps) => html`
+  <section class="notice ${tone}">
+    <span class="chip">${label}</span>
+    <h2>${title}</h2>
+    <p class="notice-body">${body}</p>
+    ${steps.length > 0 && html`<ol class="steps">${steps.map(StepItem)}</ol>`}
+    ${details.length > 0 && html`<pre class="details">${details.join("\n")}</pre>`}
+    <div class="notice-actions">${actions}</div>
+  </section>`;

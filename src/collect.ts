@@ -10,25 +10,22 @@ import { topicKey } from "./config.ts";
 import type { Config, Digest, Launch, Round, Startup } from "./types.ts";
 
 const MAX_DESCRIPTION = 220;
-const MISSING_KEY = "Run npm run setup to add your SerpApi key and see who raised money.";
 
-async function collectRounds(config: Config, apiKey: string | undefined, notes: string[]): Promise<Round[]> {
-  if (!apiKey) {
-    notes.push(MISSING_KEY);
-    return [];
-  }
-  const report = (label: string) => (error: Error) => notes.push(`Couldn't load ${label}: ${error.message}`);
+type Report = (source: string) => (error: Error) => void;
+
+async function collectRounds(config: Config, apiKey: string | undefined, report: Report): Promise<Round[]> {
+  if (!apiKey) return [];
   const [answer, news] = await Promise.all([
-    settle(fundingAnswer({ topic: config.focus, days: config.days, apiKey }), [], report("the AI Mode answer")),
-    settle(fundingNews({ query: config.newsQuery, days: config.days, limit: config.maxRounds, apiKey }), [], report("funding news")),
+    settle(fundingAnswer({ topic: config.focus, days: config.days, apiKey }), [], report("Google AI Mode")),
+    settle(fundingNews({ query: config.newsQuery, days: config.days, limit: config.maxRounds, apiKey }), [], report("Google News")),
   ]);
   return [...answer, ...news];
 }
 
-async function collectLaunches(config: Config): Promise<Launch[]> {
+async function collectLaunches(config: Config, report: Report): Promise<Launch[]> {
   const [hackerNews, productHunt] = await Promise.all([
-    settle(showHnLaunches({ minPoints: config.minPoints, limit: config.maxLaunches }), []),
-    settle(productHuntLaunches({ limit: config.maxLaunches }), []),
+    settle(showHnLaunches({ minPoints: config.minPoints, limit: config.maxLaunches }), [], report("Hacker News")),
+    settle(productHuntLaunches({ limit: config.maxLaunches }), [], report("Product Hunt")),
   ]);
   return [...hackerNews, ...productHunt];
 }
@@ -51,8 +48,20 @@ function withoutSharedImages(startups: Startup[]): Startup[] {
 }
 
 export async function collect(config: Config, apiKey: string | undefined): Promise<Digest> {
-  const notes: string[] = [];
-  const [rounds, launches] = await Promise.all([collectRounds(config, apiKey, notes), collectLaunches(config)]);
+  const failed: string[] = [];
+  const sourcesByError = new Map<string, string[]>();
+  const report: Report = (source) => (error) => {
+    // Network failures and timeouts arrive as "fetch failed" or "The operation was aborted…"; say what that means.
+    const message = error.name === "TimeoutError" || error.name === "AbortError" || error.message === "fetch failed"
+      ? "no answer. Check your internet connection and press Refresh."
+      : error.message;
+    failed.push(source);
+    sourcesByError.set(message, [...(sourcesByError.get(message) ?? []), source]);
+    console.error(`Couldn't load ${source}: ${error.message}`);
+  };
+  const [rounds, launches] = await Promise.all([collectRounds(config, apiKey, report), collectLaunches(config, report)]);
   const startups = withoutSharedImages(await Promise.all(toStartups(rounds, launches, config.keywords).map(withPreview)));
-  return { topic: topicKey(config), updatedAt: new Date().toISOString(), focus: config.focus, days: config.days, notes, startups };
+  // Both SerpApi searches fail the same way with a bad key, so one note names both sources.
+  const notes = [...sourcesByError].map(([message, sources]) => `Couldn't load ${sources.join(" or ")}: ${message}`);
+  return { topic: topicKey(config), updatedAt: new Date().toISOString(), focus: config.focus, days: config.days, withKey: Boolean(apiKey), notes, failed, startups };
 }

@@ -6,7 +6,14 @@ import type { Launch, Round, Startup } from "../types.ts";
 
 const LONG_NAME = 26;
 
-const nameKey = (startup: Startup) => startup.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+// "Humyn Labs", "Humyn Labs AI" and "Humyn, Inc." are the same company.
+const COMPANY_SUFFIX = /(?:\s|,|\.)+(?:inc|llc|ltd|corp|co|labs|ai|hq|technologies|tech)\.?$/i;
+
+function nameKey(startup: Startup) {
+  let name = startup.name.trim();
+  for (let shorter = name.replace(COMPANY_SUFFIX, ""); shorter && shorter !== name; shorter = name.replace(COMPANY_SUFFIX, "")) name = shorter;
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
 const fromRound = (round: Round): Startup => ({
   kind: "raised",

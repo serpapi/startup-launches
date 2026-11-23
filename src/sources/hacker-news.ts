@@ -30,7 +30,7 @@ function toLaunch(hit: Hit): Launch {
 export async function showHnLaunches(options: { minPoints: number; limit: number }): Promise<Launch[]> {
   const since = Math.floor(Date.now() / 1000) - DAY_SECONDS;
   const params = new URLSearchParams({ tags: "show_hn", numericFilters: `created_at_i>${since},points>=${options.minPoints}`, hitsPerPage: "200" });
-  const response = await fetch(`${ENDPOINT}?${params}`);
+  const response = await fetch(`${ENDPOINT}?${params}`, { signal: AbortSignal.timeout(20_000) });
   if (!response.ok) throw new Error(`Hacker News: ${response.status}`);
   const { hits } = (await response.json()) as { hits: Hit[] };
   return hits.filter((hit) => hit.title).map(toLaunch).sort((a, b) => b.points - a.points).slice(0, options.limit);
