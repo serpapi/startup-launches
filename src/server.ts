@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { loadConfig, topicKey } from "./config.ts";
+import { loadApiKey, loadConfig, topicKey } from "./config.ts";
 import { collect } from "./collect.ts";
 import { loadDigest, saveDigest } from "./store.ts";
 import { renderErrorPage, renderNotFound, renderPage } from "./view/page.ts";
@@ -14,13 +14,24 @@ const config = await loadConfig().catch((error: Error) => {
   console.error(`${error.message}. Run startup-launches setup to write a new one.`);
   process.exit(1);
 });
-const apiKey = process.env.SERPAPI_API_KEY;
-const HTML = { "content-type": "text/html; charset=utf-8" };
+// The key setup saved wins over one exported in your shell, so "setup" always changes the key that's used.
+const apiKey = (await loadApiKey()) || process.env.SERPAPI_API_KEY;
+// No response may be framed by another site.
+const HTML = { "content-type": "text/html; charset=utf-8", "x-frame-options": "DENY", "content-security-policy": "frame-ancestors 'none'" };
+const SERPAPI_SOURCES = ["Google AI Mode", "Google News"];
 
 let pendingRefresh: Promise<Digest> | null = null;
 
+// When every source failed (no connection, say), the last good results stay and only the notes change.
+async function keepLastGood(digest: Digest) {
+  if (digest.startups.length > 0 || digest.failed.length === 0) return digest;
+  const last = await loadDigest(topicKey(config));
+  return last && last.startups.length > 0 ? { ...last, notes: digest.notes, failed: digest.failed } : digest;
+}
+
 function refresh() {
   pendingRefresh ??= collect(config, apiKey)
+    .then(keepLastGood)
     .then(async (digest) => {
       await saveDigest(digest);
       return digest;
@@ -33,6 +44,15 @@ function refresh() {
 
 // A page saved before you added a key would still say the key is missing, so it's rebuilt.
 const savedWithoutKey = (digest: Digest) => Boolean(apiKey) && digest.withKey === false;
+
+// A page saved while SerpApi refused the key (or had no searches left) is rebuilt once after a restart,
+// so fixing the key with setup shows up straight away.
+let retriedSerpApi = false;
+function shouldRetry(digest: Digest) {
+  if (retriedSerpApi || !apiKey || !digest.failed.some((source) => SERPAPI_SOURCES.includes(source))) return false;
+  retriedSerpApi = true;
+  return true;
+}
 
 // The page lives on your machine, but any website you visit can send requests to localhost.
 // Only the page itself may refresh (which spends searches), and only localhost names are answered.
@@ -61,8 +81,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if ((request.method === "GET" || request.method === "HEAD") && path === "/") {
     const saved = await loadDigest(topicKey(config));
-    const digest = saved && !savedWithoutKey(saved) ? saved : await refresh();
-    response.writeHead(200, { ...HTML, "x-frame-options": "DENY" }).end(renderPage(digest, Boolean(apiKey)));
+    const digest = saved && !savedWithoutKey(saved) && !shouldRetry(saved) ? saved : await refresh();
+    // Rendered before the headers go out, so a rendering error still gets a proper error page.
+    const page = renderPage(digest, Boolean(apiKey));
+    response.writeHead(200, HTML).end(page);
     return;
   }
   if (path === "/favicon.ico") {
@@ -75,6 +97,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
 const server = createServer((request, response) => {
   handle(request, response).catch((error: Error) => {
     console.error(error);
+    if (response.headersSent) return response.destroy();
     response.writeHead(500, HTML).end(renderErrorPage(error.message));
   });
 });
@@ -86,11 +109,14 @@ server.on("error", (error: NodeJS.ErrnoException) => {
   server.listen(++port, "127.0.0.1");
 });
 
+// 127.0.0.1 rather than localhost: "localhost" can resolve to ::1, where another dev server may sit on the same port.
 server.once("listening", () => {
-  const url = `http://localhost:${port}`;
+  const url = `http://127.0.0.1:${port}`;
   if (port !== PORT) console.log(`Port ${PORT} is busy, so it runs on ${port}.`);
   console.log(`New startups${config.focus && ` in ${config.focus}`}: ${url} (Ctrl+C to stop)`);
-  execFile(BROWSER_OPENER, [url], () => {});
+  // The browser doesn't need the key in its environment.
+  const { SERPAPI_API_KEY, ...env } = process.env;
+  execFile(BROWSER_OPENER, [url], { env }, () => {});
 });
 
 server.listen(port, "127.0.0.1");

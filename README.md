@@ -2,7 +2,7 @@
 
 One page with the startups that raised money in the last few days and the ones that launched today, picked for the topic you care about.
 
-- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/users/sign_up?utm_source=github&utm_campaign=startup-launches). Each refresh uses 2 searches, so the free plan (250 a month) covers a daily look.
+- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/matthes). Each refresh uses 2 searches, so the free plan (250 a month) covers a daily look.
 - **Launched today** comes from Hacker News and Product Hunt. Free, no key.
 - **Just for fun** collects the games, toys and side projects.
 
@@ -12,7 +12,7 @@ The page runs on your machine. Your key and results stay in your local files.
 
 - **git**, to clone the repo.
 - **Node 22.18 or newer.** Check with `node -v`. If it's missing or older, install it with [Homebrew](https://brew.sh) on a Mac (`brew install node`) or from [nodejs.org](https://nodejs.org). npm comes with it.
-- **A SerpApi key** for the funding news. [Get a free one](https://serpapi.com/users/sign_up?utm_source=github&utm_campaign=startup-launches) (250 searches a month). Without a key you still see the launches.
+- **A SerpApi key** for the funding news. [Get a free one](https://serpapi.com/matthes) (250 searches a month). Without a key you still see the launches.
 
 ## Set it up with your agent (easiest)
 
@@ -67,9 +67,9 @@ The setup asks you three things: your SerpApi key, the kind of startups you want
 
 ## Every day
 
-Run `startup-launches` from any folder. The page opens in your browser at `http://localhost:4321` (or the next free port, shown in the terminal) and shows your last results without spending anything. Press **Refresh** for today's startups. Stop it with `Ctrl+C`.
+Run `startup-launches` from any folder. The page opens in your browser at `http://127.0.0.1:4321` (or the next free port, shown in the terminal) and shows your last results without spending anything. Press **Refresh** for today's startups. Stop it with `Ctrl+C`.
 
-To change your topic, run `startup-launches setup`.
+To change your key or topic, run `startup-launches setup`, then start the page again.
 
 ## Settings
 

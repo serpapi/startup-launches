@@ -1,5 +1,6 @@
 import { serpapi } from "./serpapi.ts";
 import { isFundingHeadline, readHeadline } from "../startups/headline.ts";
+import { mentionsAny } from "../startups/keywords.ts";
 import { uniqueBy } from "../lib/collections.ts";
 import type { Round } from "../types.ts";
 
@@ -37,16 +38,16 @@ const toRound = (item: NewsItem, title: string, date: Date): Round => ({
   publishedAt: date.toISOString(),
 });
 
-export async function fundingNews(options: { query: string; days: number; limit: number; apiKey: string }): Promise<Round[]> {
+// Newest first and not yet limited: duplicate headlines are merged before maxRounds applies.
+export async function fundingNews(options: { query: string; days: number; keywords: string[]; apiKey: string }): Promise<Round[]> {
   const data = await serpapi<NewsResponse>({ engine: "google_news", q: options.query, gl: "us", hl: "en" }, options.apiKey);
   const cutoff = Date.now() - options.days * DAY_MS;
   const articles = (data.news_results ?? []).flatMap((item) => item.stories ?? [item]);
   const recent = articles
     .map((item) => ({ item, title: item.title ?? "", date: publishedAt(item) }))
-    .filter(({ title, date }) => title && date && date.getTime() > cutoff && isFundingHeadline(title))
+    .filter(({ title, date }) => title && date && date.getTime() > cutoff && isFundingHeadline(title) && mentionsAny(title, options.keywords))
     .sort((a, b) => b.date!.getTime() - a.date!.getTime());
   return uniqueBy(recent, ({ title }) => title)
     .map(({ item, title, date }) => toRound(item, title, date!))
-    .filter((round) => round.company)
-    .slice(0, options.limit);
+    .filter((round) => round.company);
 }

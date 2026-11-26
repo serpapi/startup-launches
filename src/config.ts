@@ -25,7 +25,7 @@ export const topicKey = (config: Config) => `${slugify(config.focus) || "everyth
 
 export async function loadApiKey() {
   const env = await readFile(ENV_FILE, "utf8").catch(() => "");
-  return KEY_LINE.exec(env)?.[1]?.trim() ?? "";
+  return (KEY_LINE.exec(env)?.[1] ?? "").trim().replace(/^(["'])(.*)\1$/, "$2");
 }
 
 export async function saveApiKey(key: string) {

@@ -1,14 +1,27 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import type { Digest } from "./types.ts";
 
 const DATA_DIR = new URL("../data/", import.meta.url);
 const DATA_FILE = new URL("startups.json", DATA_DIR);
+const TEMP_FILE = new URL("startups.json.tmp", DATA_DIR);
+
+const isDigest = (value: any): value is Digest =>
+  Boolean(value) &&
+  typeof value.topic === "string" &&
+  typeof value.updatedAt === "string" &&
+  !Number.isNaN(Date.parse(value.updatedAt)) &&
+  Number.isFinite(value.days) &&
+  Array.isArray(value.notes) &&
+  Array.isArray(value.failed) &&
+  Array.isArray(value.startups) &&
+  value.startups.every((startup: any) => startup && typeof startup.name === "string" && startup.source && typeof startup.source.name === "string");
 
 // A half-written or hand-edited file counts as missing: the next refresh overwrites it.
 function parseDigest(text: string): Digest | null {
   try {
-    return { failed: [], ...JSON.parse(text) };
+    const digest = { failed: [], ...JSON.parse(text) };
+    return isDigest(digest) ? digest : null;
   } catch {
     return null;
   }
@@ -22,5 +35,7 @@ export async function loadDigest(topic: string): Promise<Digest | null> {
 
 export async function saveDigest(digest: Digest) {
   await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(DATA_FILE, JSON.stringify(digest, null, 2));
+  // Written to a temporary file first, so a crash never leaves a half-written one.
+  await writeFile(TEMP_FILE, JSON.stringify(digest, null, 2));
+  await rename(TEMP_FILE, DATA_FILE);
 }

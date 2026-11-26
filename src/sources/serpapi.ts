@@ -1,5 +1,6 @@
 const ENDPOINT = "https://serpapi.com/search.json";
 const TIMEOUT_MS = 20_000;
+const NO_RESULTS = /hasn't returned any results/i;
 
 // Errors are shown on the page, so they're in plain words and never include the request URL (it holds the key).
 export async function serpapi<T>(params: Record<string, string>, apiKey: string): Promise<T> {
@@ -15,6 +16,11 @@ export async function serpapi<T>(params: Record<string, string>, apiKey: string)
   if (response.status === 429 || /run out|out of searches|exhausted|limit/i.test(data.error ?? "")) {
     throw new Error("Your SerpApi account has no searches left for now. Launches still show; funding rounds come back when your searches reset.");
   }
-  if (!response.ok || data.error) throw new Error(`SerpApi said: ${data.error || `error ${response.status}`}. Try Refresh in a minute.`);
+  // A search with no results is an empty answer, not a failure.
+  if (NO_RESULTS.test(data.error ?? "")) return {} as T;
+  if (!response.ok || data.error) {
+    const reason = (data.error ?? "").replace(/[.\s]+$/, "") || `error ${response.status}`;
+    throw new Error(`SerpApi said: ${reason}. Try Refresh in a minute.`);
+  }
   return data as T;
 }

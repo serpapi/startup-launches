@@ -33,5 +33,10 @@ export async function showHnLaunches(options: { minPoints: number; limit: number
   const response = await fetch(`${ENDPOINT}?${params}`, { signal: AbortSignal.timeout(20_000) });
   if (!response.ok) throw new Error(`Hacker News: ${response.status}`);
   const { hits } = (await response.json()) as { hits: Hit[] };
-  return hits.filter((hit) => hit.title).map(toLaunch).sort((a, b) => b.points - a.points).slice(0, options.limit);
+  return hits
+    .filter((hit) => hit.title)
+    .map(toLaunch)
+    .filter((launch) => launch.name && !/^show hn:?$/i.test(launch.name))
+    .sort((a, b) => b.points - a.points)
+    .slice(0, options.limit);
 }

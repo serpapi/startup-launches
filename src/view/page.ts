@@ -82,6 +82,9 @@ const Document = (title: string, body: Html) =>
 </body>
 </html>`);
 
+// "12 new startups in fintech" counts the ones picked for the topic; fun launches aren't.
+const topicCount = ({ startups, focus }: Digest) => startups.filter((startup) => !focus || startup.kind !== "fun").length;
+
 export function renderPage(digest: Digest, hasKey: boolean) {
   const sections = sectionsOf(digest);
   const isEmpty = digest.startups.length === 0;
@@ -92,7 +95,7 @@ export function renderPage(digest: Digest, hasKey: boolean) {
   return Document(
     "New startups",
     html`
-    ${Masthead({ updatedAt: digest.updatedAt, focus: digest.focus, total: digest.startups.length, sections, hasKey })}
+    ${Masthead({ updatedAt: digest.updatedAt, focus: digest.focus, total: topicCount(digest), sections, hasKey })}
     ${isEmpty ? Notice(emptyNotice(digest, hasKey)) : html`${notes.length > 0 && html`<ul class="notes">${notes.map(({ label, text, problem }) => html`<li class="note${problem ? " problem" : ""}"><span class="chip">${label}</span><span>${text}</span></li>`)}</ul>`}${sections.map(StartupSection)}`}`,
   );
 }

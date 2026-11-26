@@ -10,7 +10,7 @@ export const customTopic = (text: string): TopicChoice => ({
   label: text,
   focus: text,
   newsQuery: `${text} startup raises`,
-  keywords: text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && !FILLER_WORDS.has(word)).map(singular),
+  keywords: text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word && !FILLER_WORDS.has(word)).map(singular),
 });
 
 export const TOPICS: TopicChoice[] = [
@@ -18,7 +18,7 @@ export const TOPICS: TopicChoice[] = [
     label: "AI agents and developer tools",
     focus: "AI agents, search and developer tools",
     newsQuery: "AI startup raises",
-    keywords: ["ai", "agent", "llm", "search", "api", "data", "devtool", "automation", "scrap", "seo"],
+    keywords: ["ai", "agent", "llm", "search", "api", "data", "devtool", "automation", "seo"],
   },
   {
     label: "Fintech",

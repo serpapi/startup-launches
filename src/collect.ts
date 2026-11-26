@@ -3,7 +3,7 @@ import { fundingAnswer } from "./sources/ai-mode.ts";
 import { showHnLaunches } from "./sources/hacker-news.ts";
 import { productHuntLaunches } from "./sources/product-hunt.ts";
 import { pagePreview } from "./sources/page-preview.ts";
-import { toStartups } from "./startups/merge.ts";
+import { forTopic, toStartups } from "./startups/merge.ts";
 import { firstSentence } from "./lib/text.ts";
 import { settle } from "./lib/collections.ts";
 import { topicKey } from "./config.ts";
@@ -14,10 +14,11 @@ const MAX_DESCRIPTION = 220;
 type Report = (source: string) => (error: Error) => void;
 
 async function collectRounds(config: Config, apiKey: string | undefined, report: Report): Promise<Round[]> {
-  if (!apiKey) return [];
+  // maxRounds 0 turns funding rounds off, so no searches are spent.
+  if (!apiKey || config.maxRounds <= 0) return [];
   const [answer, news] = await Promise.all([
     settle(fundingAnswer({ topic: config.focus, days: config.days, apiKey }), [], report("Google AI Mode")),
-    settle(fundingNews({ query: config.newsQuery, days: config.days, limit: config.maxRounds, apiKey }), [], report("Google News")),
+    settle(fundingNews({ query: config.newsQuery, days: config.days, keywords: config.keywords, apiKey }), [], report("Google News")),
   ]);
   return [...answer, ...news];
 }
@@ -60,7 +61,9 @@ export async function collect(config: Config, apiKey: string | undefined): Promi
     console.error(`Couldn't load ${source}: ${error.message}`);
   };
   const [rounds, launches] = await Promise.all([collectRounds(config, apiKey, report), collectLaunches(config, report)]);
-  const startups = withoutSharedImages(await Promise.all(toStartups(rounds, launches, config.keywords).map(withPreview)));
+  // Topic and fun are decided after the previews, which fill in descriptions the sources left empty.
+  const previewed = await Promise.all(toStartups(rounds, launches, config.maxRounds).map(withPreview));
+  const startups = withoutSharedImages(forTopic(previewed, config.keywords));
   // Both SerpApi searches fail the same way with a bad key, so one note names both sources.
   const notes = [...sourcesByError].map(([message, sources]) => `Couldn't load ${sources.join(" or ")}: ${message}`);
   return { topic: topicKey(config), updatedAt: new Date().toISOString(), focus: config.focus, days: config.days, withKey: Boolean(apiKey), notes, failed, startups };

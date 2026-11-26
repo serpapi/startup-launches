@@ -6,13 +6,14 @@ import type { Launch, Round, Startup } from "../types.ts";
 
 const LONG_NAME = 26;
 
-// "Humyn Labs", "Humyn Labs AI" and "Humyn, Inc." are the same company.
-const COMPANY_SUFFIX = /(?:\s|,|\.)+(?:inc|llc|ltd|corp|co|labs|ai|hq|technologies|tech)\.?$/i;
+// "Humyn Labs", "Humyn Labs AI", "Humyn, Inc." and "Humyn.ai" are the same company, and so are "Cosine" and "Cosine Robots".
+const COMPANY_SUFFIX =
+  /(?:\s|,|\.)+(?:inc|llc|ltd|gmbh|corp|co|labs?|ai|hq|io|com|technologies|technology|tech|robots|robotics|ventures|capital|health|healthcare|bio|biosciences|therapeutics|systems|software|security|energy|group|holdings)\.?$/i;
 
 function nameKey(startup: Startup) {
   let name = startup.name.trim();
   for (let shorter = name.replace(COMPANY_SUFFIX, ""); shorter && shorter !== name; shorter = name.replace(COMPANY_SUFFIX, "")) name = shorter;
-  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
 const fromRound = (round: Round): Startup => ({
@@ -31,8 +32,9 @@ const fromRound = (round: Round): Startup => ({
   rank: amountValue(formatAmount(round.amount)),
 });
 
+// Launches are sorted into "fun" by forTopic, once the page preview has filled in their description.
 const fromLaunch = (launch: Launch): Startup => ({
-  kind: isPlayful(`${launch.name} ${launch.pitch}`) ? "fun" : "launched",
+  kind: "launched",
   name: launch.name,
   description: launch.pitch,
   summary: launch.name.length > LONG_NAME ? launch.name : "",
@@ -56,10 +58,16 @@ const searchFor = (startup: Startup): Startup =>
         source: { name: "Google AI Mode", url: "", site: "google.com" },
       };
 
-export function toStartups(rounds: Round[], launches: Launch[], keywords: string[]): Startup[] {
-  const raised = mergeBy(rounds.map(fromRound), nameKey).map(searchFor);
-  const launched = mergeBy(launches.map(fromLaunch), nameKey).filter(
-    (startup) => startup.kind === "fun" || mentionsAny(`${startup.name} ${startup.description}`, keywords),
-  );
-  return [...raised, ...launched].sort(byDescending((startup) => startup.rank));
+// Merges duplicates; maxRounds applies after merging, so one round reported five times takes one slot.
+export function toStartups(rounds: Round[], launches: Launch[], maxRounds: number): Startup[] {
+  const raised = mergeBy(rounds.map(fromRound), nameKey).slice(0, maxRounds).map(searchFor);
+  return [...raised, ...mergeBy(launches.map(fromLaunch), nameKey)];
+}
+
+// Funding rounds are picked for the topic at the source; launches are picked here, or kept as fun.
+export function forTopic(startups: Startup[], keywords: string[]): Startup[] {
+  return startups
+    .map((startup) => (startup.kind === "raised" || !isPlayful(`${startup.name} ${startup.description}`) ? startup : { ...startup, kind: "fun" as const }))
+    .filter((startup) => startup.kind !== "launched" || mentionsAny(`${startup.name} ${startup.description}`, keywords))
+    .sort(byDescending((startup) => startup.rank));
 }
