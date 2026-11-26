@@ -1,8 +1,11 @@
 import { formatAmount } from "./money.ts";
 
-const FUNDING_VERB = /\b(raises|raised|secures|secured|lands|closes|bags|nets|announces .*(round|funding)|leads? .*(seed|round))\b/i;
+// "Acme raises", "Acme has quietly secured": the verb that ends the company's name.
+const RAISE_VERBS = ["raises", "raised", "secures", "secured", "lands", "closes", "bags", "nets"];
+const VERB_FILLERS = ["has", "have", "just", "now", "also", "reportedly", "quietly", "officially", "finally"];
+const FUNDING_VERB = new RegExp(String.raw`\b(${RAISE_VERBS.join("|")}|announces .*(round|funding)|leads? .*(seed|round))\b`, "i");
 const MONEY_WORDS = /\b(funding|round|seed|pre-seed|series [a-f]|investment|financing|valuation)\b/i;
-const COMPANY_VERB = /\s(?:(?:has|have|just|now|also|reportedly|quietly|officially|finally)\s+)*(?:raises|raised|secures|secured|lands|closes|bags|nets|announces)\b/i;
+const COMPANY_VERB = new RegExp(String.raw`\s(?:(?:${VERB_FILLERS.join("|")})\s+)*(?:${[...RAISE_VERBS, "announces"].join("|")})\b`, "i");
 const STAGE = /\b(pre-seed|pre-series[ -]?[a-f]|seed|series [a-f])\b/i;
 const PURPOSE = /\bto\s+([a-z][^,.;]{8,})$/i;
 const NAME_AFTER_NOUN = /\b(?:startup|start-up|platform|company)\s+([A-Z][\w.&'-]*(?:\s[A-Z][\w.&'-]*)?)\s*$/;
@@ -21,8 +24,15 @@ const STARTUP_NOUN = /^.*?\b(?:startup|start-up|scale-?up|spin-?out|spin-?off|un
 const DESCRIBING_NOUN = /^.+?\s(?:maker|firm|company|developer|provider|platform|lab|agent|specialist)\s+/i;
 // "UAE Fintech Sooner", "Saudi ClimateTech Remedium".
 const SECTOR = /^.*?\b(?:fin|insur|prop|legal|ed|health|med|bio|climate|clean|agri|ag|deep|food|reg|wealth|ad|mar|hr|gov|defen[cs]e|space)[- ]?tech\s+/i;
-// "Swedish Neko Health", "UK Stride".
-const ORIGIN = /^(?:(?:South |North )?(?:African|American|Australian|Aussie|Austrian|Belgian|Brazilian|British|Canadian|Chilean|Chinese|Czech|Danish|Dutch|Egyptian|Emirati|Estonian|European|Finnish|French|German|Greek|Indian|Indonesian|Irish|Israeli|Italian|Japanese|Kenyan|Korean|Mexican|Nigerian|Norwegian|Pakistani|Polish|Portuguese|Romanian|Saudi|Singaporean|Spanish|Swedish|Swiss|Turkish|Vietnamese)|UK|US|UAE)\s+(?=\p{Lu})/u;
+// "Swedish Neko Health", "South African Stitch", "UK Stride".
+const NATIONALITIES = [
+  "African", "American", "Australian", "Aussie", "Austrian", "Belgian", "Brazilian", "British", "Canadian", "Chilean", "Chinese",
+  "Czech", "Danish", "Dutch", "Egyptian", "Emirati", "Estonian", "European", "Finnish", "French", "German", "Greek", "Indian",
+  "Indonesian", "Irish", "Israeli", "Italian", "Japanese", "Kenyan", "Korean", "Mexican", "Nigerian", "Norwegian", "Pakistani",
+  "Polish", "Portuguese", "Romanian", "Saudi", "Singaporean", "Spanish", "Swedish", "Swiss", "Turkish", "Vietnamese",
+];
+const COUNTRY_CODES = ["UK", "US", "UAE"];
+const ORIGIN = new RegExp(String.raw`^(?:(?:South |North )?(?:${NATIONALITIES.join("|")})|${COUNTRY_CODES.join("|")})\s+(?=\p{Lu})`, "u");
 // A name with one of these words describes someone instead of naming a company.
 const GENERIC_WORDS = new Set([
   "startup", "startups", "start-up", "start-ups", "firm", "company", "companies", "chief", "ceo", "cto", "cfo", "coo", "founder", "founders",

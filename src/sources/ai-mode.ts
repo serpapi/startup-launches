@@ -45,12 +45,27 @@ const question = (topic: string, days: number) =>
   `Which startups${topic ? ` in ${topic}` : ""} announced seed or Series A funding in the last ${days === 1 ? "day" : `${days} days`}? ` +
   "For each, give the round, the amount and what they do.";
 
-// When nothing was announced in the window, the answer says so and lists older rounds instead.
-const OUTSIDE_WINDOW =
-  /not widely logged|not (?:currently )?(?:tracked|indexed|recorded)|leading (?:up )?(?:in)?to this window|prior to this window|recent notable|most recent (?:verified|notable)|from the preceding days|\bno\b[^.]{0,160}?\b(?:in|within|over|during) the (?:last|past)\b/i;
+// When nothing was announced in the window, the answer says so with one of these phrases and lists older rounds instead.
+const OUTSIDE_WINDOW_PHRASES = [
+  "not widely logged",
+  "not (?:currently )?(?:tracked|indexed|recorded)",
+  "leading (?:up )?(?:in)?to this window",
+  "prior to this window",
+  "recent notable",
+  "most recent (?:verified|notable)",
+  "from the preceding days",
+  String.raw`\bno\b[^.]{0,160}?\b(?:in|within|over|during) the (?:last|past)\b`,
+];
+const OUTSIDE_WINDOW = new RegExp(OUTSIDE_WINDOW_PHRASES.join("|"), "i");
 const NAME_LABEL = /^(?:company|company name|startup|name)$/;
 const FIELD_LINE = /^([A-Za-z][\w /]{1,30}):\s*(.*)$/s;
-const INLINE_NAME_END = /\s[–—|-]\s|:\s|\s\(|,\s|\s(?:announced|raised|raises|secured|secures|closed|has|is|lands)\b/;
+// The verb right after a startup's name. A cited article's opening sentence uses the past tense: "Vero Security announced…".
+const ARTICLE_VERBS = ["announced", "has", "raised", "secured", "closed"];
+// The answer itself also uses the present tense: "Embo raises…", "Acme is…".
+const ANSWER_VERBS = [...ARTICLE_VERBS, "raises", "secures", "is", "lands"];
+const INLINE_NAME_END = new RegExp(String.raw`\s[–—|-]\s|:\s|\s\(|,\s|\s(?:${ANSWER_VERBS.join("|")})\b`);
+// An article that starts with a capitalized name of up to three words, then a comma or one of its verbs.
+const ARTICLE_NAME = new RegExp(String.raw`^(\p{Lu}[\p{L}\d.&-]*(?:\s\p{Lu}[\p{L}\d.&-]*){0,2})(?:,|\s(?:${ARTICLE_VERBS.join("|")}))`, "u");
 const UNNAMED = /\b(?:unnamed|stealth|undisclosed)\b/i;
 const MAX_NAME_WORDS = 5;
 
@@ -88,6 +103,35 @@ function inlineEntry(text: string): Entry {
   return entry;
 }
 
+// Flat: a "Company:" line (or a label the current startup already has) starts the next startup.
+function addFlatField(current: Entry | null, [label, value]: [string, string], item: ListItem): Entry {
+  const entry = !current || NAME_LABEL.test(label) || label in current.fields ? newEntry() : current;
+  if (NAME_LABEL.test(label)) entry.name = cleanName(value);
+  else entry.fields[label] = value;
+  addSources(entry, item);
+  return entry;
+}
+
+// Inline: one sentence per startup.
+function inlineItem(item: ListItem): Entry {
+  const entry = inlineEntry(item.snippet ?? "");
+  addSources(entry, item);
+  return entry;
+}
+
+// Nested: the name, then a list of field lines under it.
+function nestedItem(item: ListItem, lines: ListItem[]): Entry {
+  const entry = newEntry(cleanName(item.snippet ?? ""));
+  addSources(entry, item);
+  for (const line of lines) {
+    const [label, value] = fieldOf(line.snippet ?? "") ?? ["", ""];
+    if (NAME_LABEL.test(label)) entry.name ||= cleanName(value);
+    else if (label) entry.fields[label] = value;
+    addSources(entry, line);
+  }
+  return entry;
+}
+
 // Lists come nested (name, then field lines), flat (a "Company:" line starts each startup) or inline (one sentence each).
 function entriesOfList(items: ListItem[]): Entry[] {
   const entries: Entry[] = [];
@@ -95,29 +139,13 @@ function entriesOfList(items: ListItem[]): Entry[] {
   for (const item of items) {
     const field = item.list?.length ? null : fieldOf(item.snippet ?? "");
     if (field) {
-      const [label, value] = field;
-      if (!flat || NAME_LABEL.test(label) || label in flat.fields) entries.push((flat = newEntry()));
-      if (NAME_LABEL.test(label)) flat.name = cleanName(value);
-      else flat.fields[label] = value;
-      addSources(flat, item);
+      const entry = addFlatField(flat, field, item);
+      if (entry !== flat) entries.push(entry);
+      flat = entry;
       continue;
     }
     flat = null;
-    if (!item.list?.length) {
-      const entry = inlineEntry(item.snippet ?? "");
-      addSources(entry, item);
-      entries.push(entry);
-      continue;
-    }
-    const entry = newEntry(cleanName(item.snippet ?? ""));
-    addSources(entry, item);
-    for (const line of item.list) {
-      const [label, value] = fieldOf(line.snippet ?? "") ?? ["", ""];
-      if (NAME_LABEL.test(label)) entry.name ||= cleanName(value);
-      else if (label) entry.fields[label] = value;
-      addSources(entry, line);
-    }
-    entries.push(entry);
+    entries.push(item.list?.length ? nestedItem(item, item.list) : inlineItem(item));
   }
   return entries;
 }
@@ -146,7 +174,7 @@ function nameFromReference(reference: Reference | undefined) {
   const snippet = reference?.snippet ?? "";
   const company = readHeadline(reference?.title ?? "").company;
   if (company && snippet.includes(company)) return company;
-  return /^(\p{Lu}[\p{L}\d.&-]*(?:\s\p{Lu}[\p{L}\d.&-]*){0,2})(?:,|\s(?:announced|has|raised|secured|closed))/u.exec(snippet)?.[1] ?? "";
+  return ARTICLE_NAME.exec(snippet)?.[1] ?? "";
 }
 
 function toRound(entry: Entry, references: Reference[]): Round | null {
@@ -174,7 +202,7 @@ function toRound(entry: Entry, references: Reference[]): Round | null {
 const isOutsideWindow = (blocks: TextBlock[]) =>
   blocks.some((block) => (block.type === "paragraph" || block.type === "heading") && !/\?\s*$/.test(block.snippet ?? "") && OUTSIDE_WINDOW.test(block.snippet ?? ""));
 
-export function roundsOfAnswer(data: AiModeResponse): Round[] {
+function roundsOfAnswer(data: AiModeResponse): Round[] {
   const blocks = data.text_blocks ?? [];
   if (isOutsideWindow(blocks)) return [];
   const entries = blocks.flatMap((block) => (block.type === "list" ? entriesOfList(block.list ?? []) : block.type === "table" ? entriesOfTable(block) : []));

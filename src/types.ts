@@ -9,6 +9,7 @@ export interface Source {
 export interface Round {
   company: string;
   stage: string;
+  /** Already short, like "$3.5M". */
   amount: string;
   purpose: string;
   description: string;
@@ -62,8 +63,8 @@ export interface Digest {
   updatedAt: string;
   focus: string;
   days: number;
-  /** Whether a SerpApi key was set. Older saved files don't have it. */
-  withKey?: boolean;
+  /** Whether a SerpApi key was set. */
+  withKey: boolean;
   notes: string[];
   failed: string[];
   startups: Startup[];

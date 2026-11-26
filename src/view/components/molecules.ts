@@ -1,7 +1,7 @@
 import { html } from "../../lib/html.ts";
 import { AmountBadge, Chip, Command, ExternalLink, Favicon, Image, Tile } from "./atoms.ts";
-import type { Content, Html } from "../../lib/html.ts";
 import { lastUpdated, timeAgo } from "../format.ts";
+import type { Content, Html } from "../../lib/html.ts";
 import type { Startup } from "../../types.ts";
 
 export const Picture = ({ name, image, amount }: Startup) =>
@@ -29,8 +29,8 @@ export const RefreshButton = (status: Content = "") => html`
     <button type="submit">Refresh</button>
   </form>`;
 
-export const RefreshControl = ({ updatedAt, hasKey }: { updatedAt: string; hasKey: boolean }) =>
-  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${hasKey ? "Refresh uses 2 SerpApi searches" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
+export const RefreshControl = ({ updatedAt, withKey }: { updatedAt: string; withKey: boolean }) =>
+  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${withKey ? "Refresh uses 2 SerpApi searches" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
 
 export interface Step {
   text: string;
@@ -49,3 +49,13 @@ export const SectionHeading = ({ title, count, note }: { title: string; count: n
     <h2>${title} <span class="count">${count}</span></h2>
     <p>${note}</p>
   </div>`;
+
+export interface Note {
+  label: string;
+  text: string;
+  problem: boolean;
+}
+
+export const Notes = (notes: Note[]) =>
+  notes.length > 0 &&
+  html`<ul class="notes">${notes.map(({ label, text, problem }) => html`<li class="note${problem ? " problem" : ""}">${Chip(label)}<span>${text}</span></li>`)}</ul>`;

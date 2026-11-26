@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import type { Digest } from "./types.ts";
 
@@ -12,6 +12,7 @@ const isDigest = (value: any): value is Digest =>
   typeof value.updatedAt === "string" &&
   !Number.isNaN(Date.parse(value.updatedAt)) &&
   Number.isFinite(value.days) &&
+  typeof value.withKey === "boolean" &&
   Array.isArray(value.notes) &&
   Array.isArray(value.failed) &&
   Array.isArray(value.startups) &&
@@ -20,7 +21,7 @@ const isDigest = (value: any): value is Digest =>
 // A half-written or hand-edited file counts as missing: the next refresh overwrites it.
 function parseDigest(text: string): Digest | null {
   try {
-    const digest = { failed: [], ...JSON.parse(text) };
+    const digest = JSON.parse(text);
     return isDigest(digest) ? digest : null;
   } catch {
     return null;
@@ -39,3 +40,5 @@ export async function saveDigest(digest: Digest) {
   await writeFile(TEMP_FILE, JSON.stringify(digest, null, 2));
   await rename(TEMP_FILE, DATA_FILE);
 }
+
+export const clearDigest = () => rm(DATA_FILE, { force: true });

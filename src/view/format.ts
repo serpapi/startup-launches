@@ -1,4 +1,4 @@
-const HOUR_MS = 60 * 60 * 1000;
+import { HOUR_MS } from "../lib/time.ts";
 
 export function timeAgo(date: string | null) {
   if (!date) return "";

@@ -8,7 +8,7 @@ export type Content = Html | string | number | false | null | undefined | readon
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-export const escapeHtml = (value: string | number) => String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
+const escapeHtml = (value: string | number) => String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
 
 export const raw = (markup: string): Html => ({ [RAW]: markup });
 

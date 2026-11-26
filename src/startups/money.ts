@@ -17,6 +17,9 @@ const AMOUNT = new RegExp(
 );
 const VALUATION_BEFORE = /(?:valued at|valuation of|value of|worth|\bat an?|\bat)\s*(?:about|around|nearly|over|roughly)?\s*$/i;
 const VALUATION_AFTER = /^\s*(?:post-money\s+|pre-money\s+)?(?:valuation|value)\b/i;
+// How much text before and after an amount is checked for those words.
+const VALUATION_BEFORE_CHARS = 24;
+const VALUATION_AFTER_CHARS = 30;
 
 const SYMBOLS: [RegExp, string][] = [
   [/^(?:US\$|USD|\$|dollars?)$/i, "$"],
@@ -62,7 +65,7 @@ function toMoney(groups: Record<string, string | undefined>): Money | null {
 }
 
 function isValuation(text: string, start: number, end: number) {
-  return VALUATION_BEFORE.test(text.slice(Math.max(0, start - 24), start)) || VALUATION_AFTER.test(text.slice(end, end + 30));
+  return VALUATION_BEFORE.test(text.slice(Math.max(0, start - VALUATION_BEFORE_CHARS), start)) || VALUATION_AFTER.test(text.slice(end, end + VALUATION_AFTER_CHARS));
 }
 
 // The first amount that isn't a valuation: "Acme, valued at $1 billion, raises $100M" gives $100M.
@@ -84,9 +87,9 @@ export function amountValue(text = "") {
   return money ? money.number * money.size * (IN_DOLLARS[money.symbol] ?? 1) : 0;
 }
 
-export function fundingSummary(round: { amount: string; stage: string; purpose: string }) {
-  const money = formatAmount(round.amount);
-  const kind = round.stage ? `${round.stage.replace(/^(?:pre-)?seed$/i, (seed) => seed.toLowerCase())} funding` : "";
-  const raised = money ? `Raised ${money}${kind ? ` in ${kind}` : ""}` : `Raised ${kind || "money"}`;
-  return round.purpose ? `${raised} to ${round.purpose}` : raised;
+// Takes the round's already formatted amount, like "$3.5M".
+export function fundingSummary({ amount, stage, purpose }: { amount: string; stage: string; purpose: string }) {
+  const kind = stage ? `${stage.replace(/^(?:pre-)?seed$/i, (seed) => seed.toLowerCase())} funding` : "";
+  const raised = amount ? `Raised ${amount}${kind ? ` in ${kind}` : ""}` : `Raised ${kind || "money"}`;
+  return purpose ? `${raised} to ${purpose}` : raised;
 }

@@ -36,3 +36,6 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 export const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export const slugify = (text: string) => wordsOf(text).join("-");
+
+// A pasted value in matching quotes, like "abc" or 'abc', loses them.
+export const unquote = (text: string) => text.replace(/^(["'])(.*)\1$/, "$2");

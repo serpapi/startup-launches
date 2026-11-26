@@ -4,7 +4,19 @@ const PLAYFUL_WORDS = [
   "magic[-: ]+the[-: ]+gathering", "mtg", "pok[eé]mon", "toys?", "just for fun", "for fun", "silly", "whimsical", "poems?", "poetry", "haikus?",
   "jokes?", "memes?", "pixel art", "ascii art", "generative art", "virtual pet", "tamagotchi", "screensavers?", "fractals?", "demoscene",
 ];
-const PRODUCT = /\b(?:api|sdk|cli|platform|tool|tools|teams?|developers?|devs|saas|dashboard|framework|library|database|infra|agents?|workflow|automation|enterprise|b2b|analytics|monitoring|security|open[- ]source|software|bot|standup|accounting|royalty|royalties|invoic\w*|payroll|crm|compliance|catalog)\b/i;
+// A launch that mentions one of these is work software, even with a game or a joke in its name.
+const PRODUCT_WORDS = [
+  // What it is
+  "api", "sdk", "cli", "platform", "tool", "tools", "saas", "dashboard", "framework", "library", "database", "infra", "agents?", "bot",
+  "software", "open[- ]source",
+  // Who it's for
+  "teams?", "developers?", "devs", "enterprise", "b2b",
+  // What it does
+  "workflow", "automation", "analytics", "monitoring", "security", "compliance", "crm", "catalog",
+  // Office chores that playful-sounding products take on: a standup bot, royalty tracking, invoices
+  "standup", "accounting", "royalty", "royalties", String.raw`invoic\w*`, "payroll",
+];
+const PRODUCT = new RegExp(String.raw`\b(?:${PRODUCT_WORDS.join("|")})\b`, "i");
 const SHORT_KEYWORD = 3;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

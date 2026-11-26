@@ -1,3 +1,4 @@
+import { wordsOf } from "./lib/text.ts";
 import type { Topic } from "./types.ts";
 
 export type TopicChoice = Omit<Topic, "days"> & { label: string };
@@ -10,7 +11,7 @@ export const customTopic = (text: string): TopicChoice => ({
   label: text,
   focus: text,
   newsQuery: `${text} startup raises`,
-  keywords: text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word && !FILLER_WORDS.has(word)).map(singular),
+  keywords: wordsOf(text).filter((word) => !FILLER_WORDS.has(word)).map(singular),
 });
 
 export const TOPICS: TopicChoice[] = [

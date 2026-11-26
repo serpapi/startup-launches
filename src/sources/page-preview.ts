@@ -1,11 +1,15 @@
 import { decodeEntities } from "../lib/text.ts";
+import { USER_AGENT } from "./http.ts";
 
-export interface Preview {
+interface Preview {
   image: string;
   description: string;
 }
 
-const TIMEOUT_MS = 4000;
+// A preview only fills in a picture or description, so a slow site is skipped quickly.
+const PREVIEW_TIMEOUT_MS = 4000;
+// The meta tags sit in <head>; there's no need to read a whole long page.
+const MAX_MARKUP_CHARS = 200_000;
 const EMPTY: Preview = { image: "", description: "" };
 
 // Descriptions that describe the site, not the startup: GitHub's default, Dealroom's teaser, a publication about itself.
@@ -31,9 +35,9 @@ const descriptionOf = (markup: string) => {
 export async function pagePreview(url: string): Promise<Preview> {
   if (!url) return EMPTY;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": "Mozilla/5.0 startup-launches" } });
+    const response = await fetch(url, { signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS), headers: { "user-agent": USER_AGENT } });
     if (!response.ok || !response.headers.get("content-type")?.includes("html")) return EMPTY;
-    const markup = (await response.text()).slice(0, 200_000);
+    const markup = (await response.text()).slice(0, MAX_MARKUP_CHARS);
     const image = metaContent(markup, "og:image|twitter:image");
     return {
       image: image && URL.canParse(image, response.url) ? new URL(image, response.url).href : "",

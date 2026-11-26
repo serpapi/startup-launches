@@ -6,7 +6,7 @@ One page with the startups that raised money in the last few days and the ones t
 - **Launched today** comes from Hacker News and Product Hunt. Free, no key.
 - **Just for fun** collects the games, toys and side projects.
 
-The page runs on your machine. Your key and results stay in your local files.
+The page runs on your machine. Your key and results stay in your local files. The page loads its fonts from Google Fonts, site icons from Google, and startup pictures from the startups' and news sites.
 
 ## What you need
 
@@ -73,7 +73,7 @@ To change your key or topic, run `startup-launches setup`, then start the page a
 
 ## Settings
 
-`config.json` holds what setup wrote, plus three numbers you can tune:
+Setup writes your answers to `config.json`. Until you run it, the defaults in `config.example.json` apply. Both hold three numbers you can tune:
 
 | Setting | What it does |
 | --- | --- |
@@ -83,14 +83,22 @@ To change your key or topic, run `startup-launches setup`, then start the page a
 
 ## How it's built
 
-TypeScript that Node runs directly, with no dependencies. `npm install && npm run typecheck` checks the types.
+TypeScript that Node runs directly, with no dependencies. `npm install && npm run typecheck` checks the types, and `npm test` runs the headline and amount tests in `tests/`.
 
 ```
 src/
   sources/     one file per source: SerpApi, Google News, AI Mode, Hacker News, Product Hunt, page previews
   startups/    reading headlines, amounts and keywords, and merging everything into one list
   view/        the page, built from small components, and its styles
+  lib/         small helpers for text, HTML, URLs, lists and time
   collect.ts   fetches all sources and builds the list
+  config.ts    reads and saves config.json and your key in .env
+  store.ts     saves the last results in data/startups.json
+  topics.ts    the topics setup offers, and keywords for your own
   server.ts    the local page and its Refresh button
   setup.ts     the setup questions
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

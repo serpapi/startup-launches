@@ -28,12 +28,3 @@ export const byDescending =
   <T>(valueOf: (item: T) => number) =>
   (a: T, b: T) =>
     valueOf(b) - valueOf(a);
-
-export async function settle<T>(promise: Promise<T>, fallback: T, onError?: (error: Error) => void): Promise<T> {
-  try {
-    return await promise;
-  } catch (error) {
-    onError?.(error as Error);
-    return fallback;
-  }
-}

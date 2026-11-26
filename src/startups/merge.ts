@@ -1,6 +1,7 @@
 import { mergeBy, byDescending } from "../lib/collections.ts";
 import { hostOf } from "../lib/url.ts";
-import { amountValue, formatAmount, fundingSummary } from "./money.ts";
+import { amountValue, fundingSummary } from "./money.ts";
+import { AI_MODE } from "../sources/names.ts";
 import { mentionsAny, isPlayful } from "./keywords.ts";
 import type { Launch, Round, Startup } from "../types.ts";
 
@@ -22,14 +23,14 @@ const fromRound = (round: Round): Startup => ({
   description: round.description,
   summary: fundingSummary(round),
   image: round.image,
-  amount: formatAmount(round.amount),
+  amount: round.amount,
   stage: round.stage,
   url: round.url,
   previewUrl: round.url,
   source: { name: round.source, url: "", site: hostOf(round.url) },
   meta: "",
   publishedAt: round.publishedAt,
-  rank: amountValue(formatAmount(round.amount)),
+  rank: amountValue(round.amount),
 });
 
 // Launches are sorted into "fun" by forTopic, once the page preview has filled in their description.
@@ -55,7 +56,7 @@ const searchFor = (startup: Startup): Startup =>
     : {
         ...startup,
         url: `https://www.google.com/search?q=${encodeURIComponent(`${startup.name} funding`)}`,
-        source: { name: "Google AI Mode", url: "", site: "google.com" },
+        source: { name: AI_MODE, url: "", site: "google.com" },
       };
 
 // Merges duplicates; maxRounds applies after merging, so one round reported five times takes one slot.

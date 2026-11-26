@@ -2,6 +2,7 @@ import { serpapi } from "./serpapi.ts";
 import { isFundingHeadline, readHeadline } from "../startups/headline.ts";
 import { mentionsAny } from "../startups/keywords.ts";
 import { uniqueBy } from "../lib/collections.ts";
+import { DAY_MS } from "../lib/time.ts";
 import type { Round } from "../types.ts";
 
 interface NewsItem {
@@ -18,8 +19,6 @@ interface NewsItem {
 interface NewsResponse {
   news_results?: NewsItem[];
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function publishedAt(item: NewsItem): Date | null {
   if (item.iso_date) return new Date(item.iso_date);

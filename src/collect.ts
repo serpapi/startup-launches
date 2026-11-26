@@ -5,7 +5,8 @@ import { productHuntLaunches } from "./sources/product-hunt.ts";
 import { pagePreview } from "./sources/page-preview.ts";
 import { forTopic, toStartups } from "./startups/merge.ts";
 import { firstSentence } from "./lib/text.ts";
-import { settle } from "./lib/collections.ts";
+import { settle } from "./lib/async.ts";
+import { AI_MODE, GOOGLE_NEWS, HACKER_NEWS, PRODUCT_HUNT } from "./sources/names.ts";
 import { topicKey } from "./config.ts";
 import type { Config, Digest, Launch, Round, Startup } from "./types.ts";
 
@@ -17,16 +18,16 @@ async function collectRounds(config: Config, apiKey: string | undefined, report:
   // maxRounds 0 turns funding rounds off, so no searches are spent.
   if (!apiKey || config.maxRounds <= 0) return [];
   const [answer, news] = await Promise.all([
-    settle(fundingAnswer({ topic: config.focus, days: config.days, apiKey }), [], report("Google AI Mode")),
-    settle(fundingNews({ query: config.newsQuery, days: config.days, keywords: config.keywords, apiKey }), [], report("Google News")),
+    settle(fundingAnswer({ topic: config.focus, days: config.days, apiKey }), [], report(AI_MODE)),
+    settle(fundingNews({ query: config.newsQuery, days: config.days, keywords: config.keywords, apiKey }), [], report(GOOGLE_NEWS)),
   ]);
   return [...answer, ...news];
 }
 
 async function collectLaunches(config: Config, report: Report): Promise<Launch[]> {
   const [hackerNews, productHunt] = await Promise.all([
-    settle(showHnLaunches({ minPoints: config.minPoints, limit: config.maxLaunches }), [], report("Hacker News")),
-    settle(productHuntLaunches({ limit: config.maxLaunches }), [], report("Product Hunt")),
+    settle(showHnLaunches({ minPoints: config.minPoints, limit: config.maxLaunches }), [], report(HACKER_NEWS)),
+    settle(productHuntLaunches({ limit: config.maxLaunches }), [], report(PRODUCT_HUNT)),
   ]);
   return [...hackerNews, ...productHunt];
 }

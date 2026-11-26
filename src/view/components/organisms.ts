@@ -1,8 +1,8 @@
 import { html } from "../../lib/html.ts";
 import { CardFooter, CardTitle, JumpLink, Picture, RefreshControl, SectionHeading, StepItem } from "./molecules.ts";
+import { longDate } from "../format.ts";
 import type { Html } from "../../lib/html.ts";
 import type { Step } from "./molecules.ts";
-import { longDate } from "../format.ts";
 import type { Kind, Startup } from "../../types.ts";
 
 export interface Section {
@@ -15,7 +15,7 @@ export interface Section {
   startups: Startup[];
 }
 
-export const StartupCard = (startup: Startup, featured: boolean) => html`
+const StartupCard = (startup: Startup, featured: boolean) => html`
   <article class="card ${startup.kind}${featured ? " featured" : ""}">
     ${Picture(startup)}
     <div class="card-body">
@@ -38,7 +38,7 @@ export function StartupSection({ id, title, note, startups, visible, featureFirs
   </section>`;
 }
 
-export const Masthead = (props: { updatedAt: string; focus: string; total: number; sections: Section[]; hasKey: boolean }) => html`
+export const Masthead = (props: { updatedAt: string; focus: string; total: number; sections: Section[]; withKey: boolean }) => html`
   <header class="masthead">
     <div>
       <h1>${longDate(props.updatedAt)}</h1>

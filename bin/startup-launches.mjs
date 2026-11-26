@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Global command (added by `npm link`). Loads .env from the repo folder, so it works from any directory.
+// Global command (added by `npm link`). The app finds .env and config.json next to its own files, so it works from any directory.
 const USAGE = `Usage: startup-launches [setup]
 
   startup-launches         open the page (http://127.0.0.1:4321, or the next free port)
@@ -21,9 +21,5 @@ if ((command && command !== "setup") || extra.length > 0) {
   console.error(`Unknown command: ${process.argv.slice(2).join(" ")}\n\n${USAGE}`);
   process.exit(1);
 }
-
-try {
-  process.loadEnvFile(new URL("../.env", import.meta.url));
-} catch {}
 
 await import(command === "setup" ? "../src/setup.ts" : "../src/server.ts");

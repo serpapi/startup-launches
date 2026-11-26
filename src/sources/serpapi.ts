@@ -1,5 +1,6 @@
+import { TIMEOUT_MS } from "./http.ts";
+
 const ENDPOINT = "https://serpapi.com/search.json";
-const TIMEOUT_MS = 20_000;
 const NO_RESULTS = /hasn't returned any results/i;
 
 // Errors are shown on the page, so they're in plain words and never include the request URL (it holds the key).
