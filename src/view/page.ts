@@ -108,7 +108,7 @@ const Document = (title: string, body: Html) =>
 // "12 new startups in fintech" counts the ones picked for the topic; fun launches aren't.
 const topicCount = ({ startups, focus }: Digest) => startups.filter((startup) => !focus || startup.kind !== "fun").length;
 
-export function renderPage(digest: Digest, withKey: boolean) {
+export function renderPage(digest: Digest, withKey: boolean, domainLookups: number) {
   const sections = sectionsOf(digest);
   const isEmpty = digest.startups.length === 0;
   const notes = [
@@ -118,7 +118,7 @@ export function renderPage(digest: Digest, withKey: boolean) {
   return Document(
     "New startups",
     html`
-    ${Masthead({ updatedAt: digest.updatedAt, focus: digest.focus, total: topicCount(digest), sections, withKey })}
+    ${Masthead({ updatedAt: digest.updatedAt, focus: digest.focus, total: topicCount(digest), sections, withKey, domainLookups })}
     ${isEmpty ? Notice(emptyNotice(digest, withKey)) : html`${Notes(notes)}${sections.map(StartupSection)}`}`,
   );
 }

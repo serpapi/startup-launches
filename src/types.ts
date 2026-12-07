@@ -17,8 +17,12 @@ export interface Round {
   source: string;
   image: string;
   publishedAt: string | null;
-  /** The company's own site, like "acme.ai", when a search found it. */
+  /** The company's own site, like "acme.ai", once it's known. */
   domain?: string;
+  /** The headline the round was read from, when the source has one. */
+  title?: string;
+  /** Links the source gave with the round, like the AI Mode answer's; one of them may be the company's own site. */
+  links?: string[];
 }
 
 export interface Launch {

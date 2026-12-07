@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { loadApiKey, loadConfig, topicKey } from "./config.ts";
+import { domainLookups, loadApiKey, loadConfig, topicKey } from "./config.ts";
 import { collect } from "./collect.ts";
 import { loadDigest, saveDigest } from "./store.ts";
 import { SERPAPI_SOURCES } from "./sources/names.ts";
@@ -85,7 +85,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const saved = await loadDigest(topicKey(config));
     const digest = saved && !savedWithoutKey(saved) && !shouldRetry(saved) ? saved : await refresh();
     // Rendered before the headers go out, so a rendering error still gets a proper error page.
-    const page = renderPage(digest, Boolean(apiKey));
+    const page = renderPage(digest, Boolean(apiKey), domainLookups(config));
     response.writeHead(200, HTML).end(page);
     return;
   }

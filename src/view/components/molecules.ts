@@ -29,8 +29,12 @@ export const RefreshButton = (status: Content = "") => html`
     <button type="submit">Refresh</button>
   </form>`;
 
-export const RefreshControl = ({ updatedAt, withKey }: { updatedAt: string; withKey: boolean }) =>
-  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${withKey ? "Refresh uses 2 SerpApi searches, plus one per new company" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
+// The search cost of one Refresh press: 2 for the funding news, plus the site lookups for new companies.
+const refreshCost = (domainLookups: number) =>
+  `Refresh uses 2 SerpApi searches${domainLookups > 0 ? `, plus up to ${domainLookups}, one per new company` : ""}`;
+
+export const RefreshControl = ({ updatedAt, withKey, domainLookups }: { updatedAt: string; withKey: boolean; domainLookups: number }) =>
+  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${withKey ? refreshCost(domainLookups) : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
 
 export interface Step {
   text: string;

@@ -12,6 +12,9 @@ const KEY_LINE = /^SERPAPI_API_KEY=(.*)$/m;
 
 export const DEFAULT_LIMITS = { minPoints: 2, maxLaunches: 80, maxRounds: 20, maxDomainLookups: 5 };
 
+// New companies to look up the site of per refresh; 0 turns lookups off.
+export const domainLookups = (config: Pick<Config, "maxDomainLookups">) => Math.max(0, Math.floor(Number(config.maxDomainLookups ?? DEFAULT_LIMITS.maxDomainLookups) || 0));
+
 async function readConfigFile() {
   for (const file of [CONFIG_FILE, EXAMPLE_FILE]) {
     const text = await readFile(file, "utf8").catch(() => null);

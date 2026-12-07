@@ -38,7 +38,7 @@ export function StartupSection({ id, title, note, startups, visible, featureFirs
   </section>`;
 }
 
-export const Masthead = (props: { updatedAt: string; focus: string; total: number; sections: Section[]; withKey: boolean }) => html`
+export const Masthead = (props: { updatedAt: string; focus: string; total: number; sections: Section[]; withKey: boolean; domainLookups: number }) => html`
   <header class="masthead">
     <div>
       <h1>${longDate(props.updatedAt)}</h1>

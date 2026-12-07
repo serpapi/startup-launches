@@ -2,11 +2,15 @@
 
 One page with the startups that raised money in the last few days and the ones that launched today, picked for the topic you care about.
 
-- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/matthes). Each refresh uses 2 searches, plus one for each new company (up to 5), so the free plan (250 a month) covers a daily look.
+- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/matthes). Each refresh uses 2 searches, plus up to 5 to find the sites of new companies, so the free plan (250 a month) covers a daily look.
 - **Launched today** comes from Hacker News and Product Hunt. Free, no key.
 - **Just for fun** collects the games, toys and side projects.
 
-When several articles report the same round, they become one row. Rounds are matched on the company's own site, so "Acme" and "Acme AI" on acme.ai are one row, while two different companies called Acme stay two. Finding a company's site takes one Google search through SerpApi the first time the company shows up, and the answer is kept in `data/domains.json`, so each company costs that search only once. A refresh looks up at most 5 new companies (`maxDomainLookups`), so a daily refresh uses at most 7 searches and stays inside the free plan. Without a key, or when a lookup fails, rounds are matched on the company's name.
+When several articles report the same round, they become one row. Rounds are matched on the company's own site, so "Northwind" and "Northwind Dev", both on northwind.dev, are one row. Companies with the same name stay one row, as before. A round whose site isn't known is matched on the name, with "Inc", "AI", "Labs" and similar endings left off. When a startup's site is found, its name links to the site and the outlet links to the article.
+
+A company's site is first looked for in what the refresh already has: the links in the AI Mode answer, then the links in the round's article, which is loaded once and also used for the preview. Only when neither has it does finding the site take one Google search through SerpApi, for the company's name in quotes. A site counts only when its name is the company's: the same name (acme.com, acme.ai), the full name ("Acme AI" on acmeai.com), the name with a usual word in front (get, try, use, join, the, run, go, hello, with) or behind (hq, app, labs, ai, inc, co, io, tech, dev), or a shorter name that is most of the company's. News, social, startup database and job sites, and shared hosts like github.io or vercel.app, never count. From the search, a site is taken only when the match is clear: the knowledge graph's website, or the one site of that name whose result mentions what the round says the company does, or, for names of 5 letters or more, the only site of that name when it's the top result that isn't news. When several companies share the name and the results don't tell them apart, no site is taken and the round stays matched on its name. Names under 3 letters aren't looked up.
+
+Each refresh searches for at most 5 new companies (`maxDomainLookups`), biggest rounds first, and only ones that make the page. Sites found in the answer or the article cost no search. The answers are kept in `data/domains.json`, so a company found once costs no more searches. A company with no site found is tried again after a week. Every press of Refresh can spend those searches again on companies not seen before, so one refresh uses at most 7 searches. Without a key there are no funding rounds. With `maxDomainLookups` set to 0, or when a lookup fails, rounds are matched on the company's name.
 
 The page runs on your machine. Your key and results stay in your local files. The page loads its fonts from Google Fonts, site icons from Google, and startup pictures from the startups' and news sites.
 
@@ -82,7 +86,7 @@ Setup writes your answers to `config.json`. Until you run it, the defaults in `c
 | `minPoints` | Skip Hacker News launches with fewer points |
 | `maxLaunches` | How many launches to look at per source |
 | `maxRounds` | How many funding headlines to keep |
-| `maxDomainLookups` | How many new companies to look up the site of per refresh, one search each (0 turns it off) |
+| `maxDomainLookups` | How many new companies to look up the site of per refresh, one search each. 0 turns lookups off, and `data/domains.json` is then not used either |
 
 ## How it's built
 
