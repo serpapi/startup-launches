@@ -10,7 +10,7 @@ const EXAMPLE_FILE = new URL("../config.example.json", import.meta.url);
 const ENV_FILE = new URL("../.env", import.meta.url);
 const KEY_LINE = /^SERPAPI_API_KEY=(.*)$/m;
 
-export const DEFAULT_LIMITS = { minPoints: 2, maxLaunches: 80, maxRounds: 20 };
+export const DEFAULT_LIMITS = { minPoints: 2, maxLaunches: 80, maxRounds: 20, maxDomainLookups: 5 };
 
 async function readConfigFile() {
   for (const file of [CONFIG_FILE, EXAMPLE_FILE]) {

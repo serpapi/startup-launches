@@ -15,5 +15,6 @@
   "days": 2,
   "minPoints": 2,
   "maxLaunches": 80,
-  "maxRounds": 20
+  "maxRounds": 20,
+  "maxDomainLookups": 5
 }

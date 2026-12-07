@@ -1,10 +1,13 @@
 import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import type { Digest } from "./types.ts";
+import type { DomainCache } from "./startups/domains.ts";
 
 const DATA_DIR = new URL("../data/", import.meta.url);
 const DATA_FILE = new URL("startups.json", DATA_DIR);
 const TEMP_FILE = new URL("startups.json.tmp", DATA_DIR);
+const DOMAINS_FILE = new URL("domains.json", DATA_DIR);
+const DOMAINS_TEMP_FILE = new URL("domains.json.tmp", DATA_DIR);
 
 const isDigest = (value: any): value is Digest =>
   Boolean(value) &&
@@ -42,3 +45,20 @@ export async function saveDigest(digest: Digest) {
 }
 
 export const clearDigest = () => rm(DATA_FILE, { force: true });
+
+// Company domains found so far, so each company costs one search ever. A broken file counts as empty.
+export async function loadDomains(): Promise<DomainCache> {
+  try {
+    const cache = JSON.parse(await readFile(DOMAINS_FILE, "utf8"));
+    if (!cache || typeof cache !== "object" || Array.isArray(cache)) return {};
+    return Object.fromEntries(Object.entries(cache).filter(([, domain]) => typeof domain === "string")) as DomainCache;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveDomains(cache: DomainCache) {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(DOMAINS_TEMP_FILE, JSON.stringify(cache, null, 2));
+  await rename(DOMAINS_TEMP_FILE, DOMAINS_FILE);
+}

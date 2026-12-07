@@ -30,7 +30,7 @@ export const RefreshButton = (status: Content = "") => html`
   </form>`;
 
 export const RefreshControl = ({ updatedAt, withKey }: { updatedAt: string; withKey: boolean }) =>
-  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${withKey ? "Refresh uses 2 SerpApi searches" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
+  RefreshButton(html`<span class="updated">Updated ${lastUpdated(updatedAt)}<small>${withKey ? "Refresh uses 2 SerpApi searches, plus one per new company" : "Run startup-launches setup to add a SerpApi key"}</small></span>`);
 
 export interface Step {
   text: string;

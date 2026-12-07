@@ -2,9 +2,11 @@
 
 One page with the startups that raised money in the last few days and the ones that launched today, picked for the topic you care about.
 
-- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/matthes). Each refresh uses 2 searches, so the free plan (250 a month) covers a daily look.
+- **Raised money** comes from Google News and Google AI Mode through [SerpApi](https://serpapi.com/matthes). Each refresh uses 2 searches, plus one for each new company (up to 5), so the free plan (250 a month) covers a daily look.
 - **Launched today** comes from Hacker News and Product Hunt. Free, no key.
 - **Just for fun** collects the games, toys and side projects.
+
+When several articles report the same round, they become one row. Rounds are matched on the company's own site, so "Acme" and "Acme AI" on acme.ai are one row, while two different companies called Acme stay two. Finding a company's site takes one Google search through SerpApi the first time the company shows up, and the answer is kept in `data/domains.json`, so each company costs that search only once. A refresh looks up at most 5 new companies (`maxDomainLookups`), so a daily refresh uses at most 7 searches and stays inside the free plan. Without a key, or when a lookup fails, rounds are matched on the company's name.
 
 The page runs on your machine. Your key and results stay in your local files. The page loads its fonts from Google Fonts, site icons from Google, and startup pictures from the startups' and news sites.
 
@@ -73,17 +75,18 @@ To change your key or topic, run `startup-launches setup`, then start the page a
 
 ## Settings
 
-Setup writes your answers to `config.json`. Until you run it, the defaults in `config.example.json` apply. Both hold three numbers you can tune:
+Setup writes your answers to `config.json`. Until you run it, the defaults in `config.example.json` apply. Both hold the numbers you can tune:
 
 | Setting | What it does |
 | --- | --- |
 | `minPoints` | Skip Hacker News launches with fewer points |
 | `maxLaunches` | How many launches to look at per source |
 | `maxRounds` | How many funding headlines to keep |
+| `maxDomainLookups` | How many new companies to look up the site of per refresh, one search each (0 turns it off) |
 
 ## How it's built
 
-TypeScript that Node runs directly, with no dependencies. `npm install && npm run typecheck` checks the types, and `npm test` runs the headline and amount tests in `tests/`.
+TypeScript that Node runs directly, with no dependencies. `npm install && npm run typecheck` checks the types, and `npm test` runs the headline, amount and domain tests in `tests/`.
 
 ```
 src/
@@ -93,7 +96,7 @@ src/
   lib/         small helpers for text, HTML, URLs, lists and time
   collect.ts   fetches all sources and builds the list
   config.ts    reads and saves config.json and your key in .env
-  store.ts     saves the last results in data/startups.json
+  store.ts     saves the last results in data/startups.json and company sites in data/domains.json
   topics.ts    the topics setup offers, and keywords for your own
   server.ts    the local page and its Refresh button
   setup.ts     the setup questions

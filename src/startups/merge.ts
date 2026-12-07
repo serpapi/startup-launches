@@ -11,12 +11,33 @@ const LONG_NAME = 26;
 const COMPANY_SUFFIX =
   /(?:\s|,|\.)+(?:inc|llc|ltd|gmbh|corp|co|labs?|ai|hq|io|com|technologies|technology|tech|robots|robotics|ventures|capital|health|healthcare|bio|biosciences|therapeutics|systems|software|security|energy|group|holdings)\.?$/i;
 
-function nameKey(startup: Startup) {
-  let name = startup.name.trim();
+export function companyKey(company: string) {
+  let name = company.trim();
   for (let shorter = name.replace(COMPANY_SUFFIX, ""); shorter && shorter !== name; shorter = name.replace(COMPANY_SUFFIX, "")) name = shorter;
   return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+const nameKey = (startup: Startup) => companyKey(startup.name);
+
+// Rounds merge on the company's own domain, so "Acme" and "Acme AI" on acme.ai are one row and two Acmes on different sites stay two.
+// A round without a domain joins the one domain its name points to, or merges on the name as before.
+function roundKeys(startups: Startup[]) {
+  const domainsByName = new Map<string, Set<string>>();
+  for (const { name, domain } of startups) {
+    if (!domain) continue;
+    const key = companyKey(name);
+    domainsByName.set(key, (domainsByName.get(key) ?? new Set()).add(domain));
+  }
+  return (startup: Startup) => {
+    const key = nameKey(startup);
+    if (!key) return "";
+    const domains = domainsByName.get(key);
+    const domain = startup.domain || (domains?.size === 1 ? [...domains][0] : "");
+    return domain ? `domain:${domain}` : `name:${key}`;
+  };
+}
+
+// With a known domain, the name links to the company's site and the outlet links to the article.
 const fromRound = (round: Round): Startup => ({
   kind: "raised",
   name: round.company,
@@ -25,9 +46,10 @@ const fromRound = (round: Round): Startup => ({
   image: round.image,
   amount: round.amount,
   stage: round.stage,
-  url: round.url,
+  url: round.domain ? `https://${round.domain}` : round.url,
   previewUrl: round.url,
-  source: { name: round.source, url: "", site: hostOf(round.url) },
+  source: { name: round.source, url: round.domain ? round.url : "", site: hostOf(round.url) },
+  ...(round.domain ? { domain: round.domain } : {}),
   meta: "",
   publishedAt: round.publishedAt,
   rank: amountValue(round.amount),
@@ -61,7 +83,8 @@ const searchFor = (startup: Startup): Startup =>
 
 // Merges duplicates; maxRounds applies after merging, so one round reported five times takes one slot.
 export function toStartups(rounds: Round[], launches: Launch[], maxRounds: number): Startup[] {
-  const raised = mergeBy(rounds.map(fromRound), nameKey).slice(0, maxRounds).map(searchFor);
+  const startups = rounds.map(fromRound);
+  const raised = mergeBy(startups, roundKeys(startups)).slice(0, maxRounds).map(searchFor);
   return [...raised, ...mergeBy(launches.map(fromLaunch), nameKey)];
 }
 
