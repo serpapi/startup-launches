@@ -30,6 +30,7 @@ function publishedAt(item: NewsItem): Date | null {
 
 const toRound = (item: NewsItem, title: string, date: Date): Round => ({
   ...readHeadline(title),
+  title,
   description: "",
   url: item.link ?? "",
   source: (item.source?.name ?? "").replace(/^[\s-]+/, ""),

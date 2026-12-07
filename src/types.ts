@@ -17,6 +17,12 @@ export interface Round {
   source: string;
   image: string;
   publishedAt: string | null;
+  /** The company's own site, like "acme.ai", once it's known. */
+  domain?: string;
+  /** The headline the round was read from, when the source has one. */
+  title?: string;
+  /** Links the source gave with the round, like the AI Mode answer's; one of them may be the company's own site. */
+  links?: string[];
 }
 
 export interface Launch {
@@ -43,6 +49,8 @@ export interface Startup {
   meta: string;
   publishedAt: string | null;
   rank: number;
+  /** The company's own site, for funding rounds whose domain is known. */
+  domain?: string;
 }
 
 export interface Topic {
@@ -56,6 +64,8 @@ export interface Config extends Topic {
   minPoints: number;
   maxLaunches: number;
   maxRounds: number;
+  /** New companies to look up the domain of per refresh, one search each. */
+  maxDomainLookups?: number;
 }
 
 export interface Digest {

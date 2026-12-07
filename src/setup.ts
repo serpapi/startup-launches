@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
-import { DEFAULT_LIMITS, loadApiKey, loadConfig, saveApiKey, saveConfig } from "./config.ts";
+import { DEFAULT_LIMITS, domainLookups, loadApiKey, loadConfig, saveApiKey, saveConfig } from "./config.ts";
 import { TOPICS, WINDOWS, customTopic } from "./topics.ts";
 import { clearDigest } from "./store.ts";
 import { unquote } from "./lib/text.ts";
@@ -45,7 +45,9 @@ async function keyProblem(key: string) {
 
 async function askForKey() {
   const current = await loadApiKey();
-  console.log("\nYour SerpApi key finds the startups that raised money. Each refresh uses 2 searches.");
+  const lookups = domainLookups({ ...DEFAULT_LIMITS, ...(await loadConfig().catch(() => ({}))) });
+  const perCompany = lookups > 0 ? `, plus up to ${lookups} to find new companies' sites, one per company (a site found is kept)` : "";
+  console.log(`\nYour SerpApi key finds the startups that raised money. Each refresh uses 2 searches${perCompany}.`);
   console.log(`No key yet? Get a free one (250 searches a month): ${SIGN_UP}`);
   const prompt = current ? "Press Enter to keep your current key, or paste a new one: " : "Paste your key, or press Enter to skip: ";
   for (;;) {

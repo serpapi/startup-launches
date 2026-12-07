@@ -1,22 +1,41 @@
 import { mergeBy, byDescending } from "../lib/collections.ts";
-import { hostOf } from "../lib/url.ts";
+import { hostOf, registrableHost } from "../lib/url.ts";
 import { amountValue, fundingSummary } from "./money.ts";
 import { AI_MODE } from "../sources/names.ts";
+import { companyKey } from "./names.ts";
 import { mentionsAny, isPlayful } from "./keywords.ts";
 import type { Launch, Round, Startup } from "../types.ts";
 
 const LONG_NAME = 26;
 
-// "Humyn Labs", "Humyn Labs AI", "Humyn, Inc." and "Humyn.ai" are the same company, and so are "Cosine" and "Cosine Robots".
-const COMPANY_SUFFIX =
-  /(?:\s|,|\.)+(?:inc|llc|ltd|gmbh|corp|co|labs?|ai|hq|io|com|technologies|technology|tech|robots|robotics|ventures|capital|health|healthcare|bio|biosciences|therapeutics|systems|software|security|energy|group|holdings)\.?$/i;
+const nameKey = (startup: Startup) => companyKey(startup.name);
 
-function nameKey(startup: Startup) {
-  let name = startup.name.trim();
-  for (let shorter = name.replace(COMPANY_SUFFIX, ""); shorter && shorter !== name; shorter = name.replace(COMPANY_SUFFIX, "")) name = shorter;
-  return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+// Rounds merge on the company's own domain, so "Northwind" and "Northwind Dev" on northwind.dev are one row.
+// Lookups are keyed on companyKey, so rounds with the same name always get the same domain and stay one row, as without lookups.
+// The rest only guards domains set by hand: they're normalized, a round without one takes the one domain its name points to,
+// and a name that points to two domains can't be placed, so its rounds without one stay a row of their own.
+function withNamedDomains(rounds: Round[]): Round[] {
+  const domains = rounds.map((round) => registrableHost(round.domain));
+  const domainsByName = new Map<string, Set<string>>();
+  rounds.forEach((round, index) => {
+    if (!domains[index]) return;
+    const key = companyKey(round.company);
+    domainsByName.set(key, (domainsByName.get(key) ?? new Set()).add(domains[index]));
+  });
+  return rounds.map((round, index) => {
+    const named = domainsByName.get(companyKey(round.company));
+    const domain = domains[index] || (named?.size === 1 ? [...named][0] : "");
+    return { ...round, domain: domain || undefined };
+  });
 }
 
+function roundKey(startup: Startup) {
+  const key = nameKey(startup);
+  if (!key) return "";
+  return startup.domain ? `domain:${startup.domain}` : `name:${key}`;
+}
+
+// With a known domain, the name links to the company's site and the outlet links to the article.
 const fromRound = (round: Round): Startup => ({
   kind: "raised",
   name: round.company,
@@ -25,9 +44,10 @@ const fromRound = (round: Round): Startup => ({
   image: round.image,
   amount: round.amount,
   stage: round.stage,
-  url: round.url,
+  url: round.domain ? `https://${round.domain}` : round.url,
   previewUrl: round.url,
-  source: { name: round.source, url: "", site: hostOf(round.url) },
+  source: { name: round.source, url: round.domain ? round.url : "", site: hostOf(round.url) },
+  ...(round.domain ? { domain: round.domain } : {}),
   meta: "",
   publishedAt: round.publishedAt,
   rank: amountValue(round.amount),
@@ -61,7 +81,7 @@ const searchFor = (startup: Startup): Startup =>
 
 // Merges duplicates; maxRounds applies after merging, so one round reported five times takes one slot.
 export function toStartups(rounds: Round[], launches: Launch[], maxRounds: number): Startup[] {
-  const raised = mergeBy(rounds.map(fromRound), nameKey).slice(0, maxRounds).map(searchFor);
+  const raised = mergeBy(withNamedDomains(rounds).map(fromRound), roundKey).slice(0, maxRounds).map(searchFor);
   return [...raised, ...mergeBy(launches.map(fromLaunch), nameKey)];
 }
 

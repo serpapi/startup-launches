@@ -194,8 +194,10 @@ function toRound(entry: Entry, references: Reference[]): Round | null {
     description: firstSentence(fieldMatching(entry.fields, /what|description|focus|does/)),
     url,
     source: reference?.source ?? "",
+    ...(reference?.title ? { title: reference.title } : {}),
     image: "",
     publishedAt: null,
+    links: [...new Set([...entry.links, ...cited.map((r) => r.link ?? "")].filter(Boolean))],
   };
 }
 
